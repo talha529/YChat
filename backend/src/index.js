@@ -1,4 +1,4 @@
-import express, { json } from "express";
+import express, { application, json } from "express";
 import {connectDB} from "./lib/db.js";
 import { clerkMiddleware } from '@clerk/express';
 import cors from "cors"
@@ -6,7 +6,7 @@ import {config} from "dotenv";
 
 import fs from "fs";
 import path from "path";
-
+import clerkWebhook from './webhooks/clerk.webhook.js'
 
 
 config()
@@ -14,6 +14,9 @@ const app = express();
 const PORT = process.env.PORT;
 const FrontEnd_url = process.env.FRONTEND_URI
 const publicDir = path.join(process.cwd(), "public");
+
+
+app.use('/api/webhooks/clerk', express.raw({type: 'application/json'}), clerkWebhook)
 
 app.use(cors({origin:FrontEnd_url, Credentials: true}))
 app.use(express.json())

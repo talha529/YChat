@@ -30,38 +30,43 @@ router.post('/', async (req, res) => {
 
         // Handle user creation and updates
         if (evt.type === 'user.created' || evt.type === 'user.updated') {
-            const u = evt.data;
 
-            const email =
-                u.email_addresses?.find(
-                    (e) => e.id === u.primary_email_address_id
-                )?.email_address ??
-                u.email_addresses?.[0]?.email_address;
+    const u = evt.data;
 
-            const fullName =
-                [u.first_name, u.last_name]
-                    .filter(Boolean)
-                    .join(' ') ||
-                u.username ||
-                email?.split('@')[0];
+    console.log("CLERK USER ID:", u.id);
+    console.log("CLERK EMAIL:", u.email_addresses);
 
-            await User.findOneAndUpdate(
-                { clerkId: u.id },
-                {
-                    clerkId: u.id,
-                    email,
-                    fullName,
-                    profilePic: u.image_url
-                },
-                {
-                    new: true,
-                    upsert: true,
-                    setDefaultsOnInsert: true
-                }
-            );
+    const email =
+        u.email_addresses?.find(
+            e => e.id === u.primary_email_address_id
+        )?.email_address ??
+        u.email_addresses?.[0]?.email_address;
 
-            console.log('User saved to MongoDB:', u.id);
+    const fullName =
+        [u.first_name, u.last_name].filter(Boolean).join(" ") ||
+        u.username ||
+        email?.split("@")[0];
+
+    console.log("EMAIL:", email);
+    console.log("FULL NAME:", fullName);
+
+    const savedUser = await User.findOneAndUpdate(
+        { clerkId: u.id },
+        {
+            clerkId: u.id,
+            email,
+            fullName,
+            profilePic: u.image_url
+        },
+        {
+            new: true,
+            upsert: true,
+            runValidators: true
         }
+    );
+
+    console.log("MONGODB RESULT:", savedUser);
+}
 
         // Handle user deletion
         if (evt.type === 'user.deleted') {

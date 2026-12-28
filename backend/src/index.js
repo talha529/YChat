@@ -20,7 +20,7 @@ const publicDir = path.join(process.cwd(), "public");
 app.use('/api/webhooks/clerk', express.raw({type: 'application/json'}), clerkWebhook)
 
 app.use(cors({origin:FrontEnd_url, Credentials: true}))
-app.use(express.json())
+app.use(express.json());
 app.use(clerkMiddleware())
 
 

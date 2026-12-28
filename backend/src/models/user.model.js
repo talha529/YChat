@@ -1,32 +1,30 @@
+
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
-
-    clerkId:{
+    clerkId: {
         type: String,
         required: true,
         unique: true
     },
 
-    email:{
+    email: {
         type: String,
         required: true,
         unique: true
     },
 
-    fullname:{
+    fullName: {
         type: String,
-        required: true,
-        unique: true
+        required: true
     },
 
-
-    profilepic:{
+    profilePic: {
         type: String,
         default: ""
-    },
-},{timestamps: true})
+    }
+}, { timestamps: true });
 
-const User = mongoose.model("User",userSchema)
+const User = mongoose.model("User", userSchema);
 
-export default User
+export default User;

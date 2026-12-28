@@ -50,20 +50,24 @@ router.post('/', async (req, res) => {
     console.log("EMAIL:", email);
     console.log("FULL NAME:", fullName);
 
-    const savedUser = await User.findOneAndUpdate(
-        { clerkId: u.id },
-        {
-            clerkId: u.id,
-            email,
-            fullName,
-            profilePic: u.image_url
-        },
-        {
-            new: true,
-            upsert: true,
-            runValidators: true
-        }
-    );
+    
+const savedUser = await User.findOneAndUpdate(
+    { clerkId: u.id },
+    {
+        clerkId: u.id,
+        email,
+        fullName,
+        profilePic: u.image_url
+    },
+    {
+        new: true,
+        upsert: true,
+        runValidators: true
+    }
+);
+
+console.log("MONGODB RESULT:", savedUser);
+
 
     console.log("MONGODB RESULT:", savedUser);
 }

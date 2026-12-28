@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.post('/', async (req, res) => {
     try {
-        const signingSecret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
+        const signingSecret = process.env.CLERK_WEBHOOK_SIGNIN_SECRET;
 
         if (!signingSecret) {
             return res.status(503).json({

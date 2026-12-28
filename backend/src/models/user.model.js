@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
@@ -7,18 +6,15 @@ const userSchema = new mongoose.Schema({
         required: true,
         unique: true
     },
-
     email: {
         type: String,
         required: true,
         unique: true
     },
-
     fullName: {
         type: String,
-        required: true
+        required: true   // not unique: two people can share a name
     },
-
     profilePic: {
         type: String,
         default: ""

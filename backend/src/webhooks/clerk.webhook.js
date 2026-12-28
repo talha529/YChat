@@ -1,92 +1,61 @@
 
 import express from 'express';
 import User from '../models/user.model.js';
-import { verifyWebhook } from '@clerk/backend';
+import { verifyWebhook } from '@clerk/express/webhooks';
+
 const router = express.Router();
 
 router.post('/', async (req, res) => {
     try {
-        const signingSecret = process.env.CLERK_WEBHOOK_SIGNIN_SECRET;
+        const evt = await verifyWebhook(req);
 
-        if (!signingSecret) {
-            return res.status(503).json({
-                message: 'Webhook signing secret is not provided'
-            });
+        console.log('CLERK EVENT:', evt.type);
+
+        if (evt.type === 'user.created' || evt.type === 'user.updated') {
+            const u = evt.data;
+
+            const email =
+                u.email_addresses?.find(
+                    e => e.id === u.primary_email_address_id
+                )?.email_address ??
+                u.email_addresses?.[0]?.email_address;
+
+            const fullName =
+                [u.first_name, u.last_name].filter(Boolean).join(' ') ||
+                u.username ||
+                email?.split('@')[0];
+
+            const savedUser = await User.findOneAndUpdate(
+                { clerkId: u.id },
+                {
+                    clerkId: u.id,
+                    email,
+                    fullName,
+                    profilePic: u.image_url
+                },
+                {
+                    new: true,
+                    upsert: true,
+                    runValidators: true
+                }
+            );
+
+            console.log('USER SAVED:', savedUser);
         }
 
-        // Convert Express request into a standard Request
-        const request = new Request('http://internal/webhooks/clerk', {
-            method: 'POST',
-            headers: new Headers(req.headers),
-            body: req.body
-        });
-
-        // Verify Clerk webhook signature
-        const evt = await verifyWebhook(request, {
-            signingSecret
-        });
-
-        console.log('Clerk event received:', evt.type);
-
-        // Handle user creation and updates
-        if (evt.type === 'user.created' || evt.type === 'user.updated') {
-
-    const u = evt.data;
-
-    console.log("CLERK USER ID:", u.id);
-    console.log("CLERK EMAIL:", u.email_addresses);
-
-    const email =
-        u.email_addresses?.find(
-            e => e.id === u.primary_email_address_id
-        )?.email_address ??
-        u.email_addresses?.[0]?.email_address;
-
-    const fullName =
-        [u.first_name, u.last_name].filter(Boolean).join(" ") ||
-        u.username ||
-        email?.split("@")[0];
-
-    console.log("EMAIL:", email);
-    console.log("FULL NAME:", fullName);
-
-    
-const savedUser = await User.findOneAndUpdate(
-    { clerkId: u.id },
-    {
-        clerkId: u.id,
-        email,
-        fullName,
-        profilePic: u.image_url
-    },
-    {
-        new: true,
-        upsert: true,
-        runValidators: true
-    }
-);
-
-console.log("MONGODB RESULT:", savedUser);
-
-
-    console.log("MONGODB RESULT:", savedUser);
-}
-
-        // Handle user deletion
         if (evt.type === 'user.deleted') {
-            if (evt.data.id) {
-                await User.findOneAndDelete({
-                    clerkId: evt.data.id
-                });
-            }
+            await User.findOneAndDelete({
+                clerkId: evt.data.id
+            });
 
-            console.log('User deleted from MongoDB');
+            console.log('USER DELETED:', evt.data.id);
         }
 
         return res.status(200).json({ received: true });
 
     } catch (error) {
-        console.error('Clerk webhook error:', error);
+        console.error('WEBHOOK ERROR:', error.message);
+        console.error(error.stack);
 
         return res.status(400).json({
             message: 'Webhook processing failed'
